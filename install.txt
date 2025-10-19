@@ -1,0 +1,43 @@
+# Windows PowerShell command checklist for installing Ukrainian TTS with CUDA (GTX 1660)
+# 1. Спочатку вручну встановіть Python 3.10+ із https://www.python.org/downloads/windows/ (з галочкою "Add Python to PATH"),
+#    встановіть/оновіть драйвер NVIDIA та перезапустіть PowerShell.
+
+# Перевірити, що Python доступний у консолі
+python --version
+
+# Оновити pip до останньої версії
+python -m pip install --upgrade pip
+
+# Створити теку для проєкту (якщо ще немає) і перейти до неї
+mkdir C:\ukrainian-tts
+cd C:\ukrainian-tts
+
+# Клонувати репозиторій з кодом (потрібен встановлений Git; якщо завантажили ZIP, цей крок пропустіть)
+git clone https://github.com/robinhad/ukrainian-tts.git
+cd ukrainian-tts
+
+# Додати зміни, які ми робили в Codex (створіть патч за інструкцією docs/how-to-apply-codex-changes.md)
+# Якщо хочете залишитися на оригінальному коді автора, пропустіть цей блок
+notepad docs\how-to-apply-codex-changes.md   # відкриє файл з інструкцією у Блокноті
+# Виконайте команди з розділу “Кроки” цього файлу, щоб застосувати патч Codex
+
+# (Необов'язково) створити віртуальне середовище та активувати його
+python -m venv .venv
+# Виконайте наступний рядок лише якщо PowerShell заблокував запуск Activate.ps1
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+.\.venv\Scripts\Activate.ps1
+
+# Встановити залежності проєкту
+python -m pip install -r requirements.txt
+
+# Переконатися, що PyTorch бачить відеокарту (поверне True, якщо CUDA активна)
+python -c "import torch; print(torch.cuda.is_available())"
+
+# Підготувати теку з текстом для озвучення
+mkdir C:\book
+
+# Запустити озвучування (файл book.txt повинен існувати за вказаним шляхом)
+python -m ukrainian_tts.cli -i C:\book\book.txt -o C:\book\book.wav
+
+# За потреби вимкнути віртуальне середовище після завершення
+deactivate
