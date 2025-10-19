@@ -70,7 +70,7 @@ https://github.com/robinhad/ukrainian-tts/assets/5759207/033f5215-3f09-4021-ba19
 
 ## Quickstart
 
-Install using: 
+Install using:
 ```bash
 !pip install git+https://github.com/robinhad/ukrainian-tts.git
 ```
@@ -79,7 +79,7 @@ Code example:
 from ukrainian_tts.tts import TTS, Voices, Stress
 import IPython.display as ipd
 
-tts = TTS(device="cpu") # can try gpu, mps
+tts = TTS(device="cuda")  # використовує вашу відеокарту NVIDIA
 with open("test.wav", mode="wb") as file:
     _, output_text = tts.tts("Привіт, як у тебе справи?", Voices.Dmytro.value, Stress.Dictionary.value, file)
 print("Accented text:", output_text)
@@ -88,6 +88,26 @@ ipd.Audio(filename="test.wav")
 ```
 
 See example notebook: [tts_example.ipynb](./tts_example.ipynb)  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/robinhad/ukrainian-tts/blob/main/tts_example.ipynb)
+
+## Command line озвучування текстового файлу
+
+> 🆕 Якщо ви тільки починаєте і користуєтеся Windows, перегляньте покроковий гайд: [docs/windows-beginner-setup.md](docs/windows-beginner-setup.md).
+> Щоб додати версію з нашими змінами, скористайтеся інструкцією [docs/how-to-apply-codex-changes.md](docs/how-to-apply-codex-changes.md).
+
+1. Клонувати репозиторій або завантажити архів у будь-яку теку.
+2. (За бажанням) створити та активувати віртуальне середовище для Python 3.10+.
+3. Перейти у корінь проєкту, тобто теку, де лежить файл `requirements.txt`, наприклад:
+   ```powershell
+   cd C:\path\to\ukrainian-ttsss
+   python -m pip install -r requirements.txt
+   ```
+   Якщо потрібно виконати команду з іншої теки, вкажіть повний шлях до файлу, наприклад: `python -m pip install -r C:\path\to\ukrainian-ttsss\requirements.txt`.
+4. Підготувати текст у файлі `C:\book\book.txt` (шлях можна змінити опцією `-i`).
+5. Запустити синтезатор:
+   ```powershell
+   python -m ukrainian_tts.cli -i C:\book\book.txt -o C:\book\book.wav
+   ```
+   У консолі зʼявиться прогрес-бар. Синтез за замовчуванням запускається на GPU (`--device cuda`). Якщо потрібно примусово перейти на процесор, додайте `--device cpu`. Доступні додаткові параметри (`--voice`, `--stress`, `--chunk-size`, `--stressed-output`, `--no-progress`), які можна переглянути через `python -m ukrainian_tts.cli --help`.
 
 # How to contribute: 🙌
 

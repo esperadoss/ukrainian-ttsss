@@ -5,8 +5,8 @@ from espnet2.bin.tts_inference import Text2Speech
 from enum import Enum
 from .formatter import preprocess_text
 from .stress import sentence_to_stress, stress_dict, stress_with_model
-from torch import no_grad
-import numpy as np
+from torch import as_tensor, device as torch_device, no_grad
+from torch.cuda import is_available as cuda_is_available
 import time
 import soundfile as sf
 from kaldiio import load_ark
@@ -34,12 +34,12 @@ class Stress(Enum):
 class TTS:
     """ """
 
-    def __init__(self, cache_folder=None, device="cpu") -> None:
+    def __init__(self, cache_folder=None, device="cuda") -> None:
         """
         Class to setup a text-to-speech engine, from download to model creation.  \n
         Downloads or uses files from `cache_folder` directory.  \n
         By default stores in current directory."""
-        self.device = device
+        self.device = self.__resolve_device(device)
         self.__setup_cache(cache_folder)
 
     def tts(self, text: str, voice: str, stress: str, output_fp=BytesIO()):
@@ -72,7 +72,9 @@ class TTS:
         # synthesis
         with no_grad():
             start = time.time()
-            wav = self.synthesizer(text, spembs=self.xvectors[voice][0])["wav"]
+            wav = self.synthesizer(
+                text, spembs=self.__resolve_speaker_embedding(voice)
+            )["wav"]
 
         rtf = (time.time() - start) / (len(wav) / self.synthesizer.fs)
         print(f"RTF = {rtf:5f}")
@@ -115,9 +117,12 @@ class TTS:
         print("downloaded.")
 
         self.synthesizer = Text2Speech(
-            train_config=config_path, model_file=model_path, device=self.device
+            train_config=config_path, model_file=model_path, device=str(self.device)
         )
-        self.xvectors = {k: v for k, v in load_ark(speakers_path)}
+        self.xvectors = {
+            key: as_tensor(value).to(self.device)
+            for key, value in load_ark(speakers_path)
+        }
 
     def __download(self, url, file_name):
         """Downloads file from `url` into local `file_name` file."""
@@ -130,3 +135,18 @@ class TTS:
                 file.write(r.content)
         else:
             print(f"Found {file_name}. Skipping download...")
+
+    def __resolve_speaker_embedding(self, voice: str):
+        embedding = self.xvectors[voice]
+        if embedding.ndim > 1:
+            embedding = embedding[0]
+        return embedding.to(self.device)
+
+    def __resolve_device(self, device: str):
+        resolved = torch_device(device)
+        if resolved.type == "cuda" and not cuda_is_available():
+            raise RuntimeError(
+                "CUDA device requested but no CUDA-enabled GPU was detected. "
+                "Please install the appropriate NVIDIA drivers or choose the CPU device."
+            )
+        return resolved
